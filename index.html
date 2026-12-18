@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05080f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DCF77 PULSE" />
+  <title>DCF77 PULSE · Watch Time Sync</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <main class="hud">
+    <header class="hud-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22">
+            <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35"/>
+            <path d="M8 17a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="14" cy="17" r="2.2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1>DCF77 <span class="thin">PULSE</span></h1>
+          <p class="sub">GW-M5610U · RADIO TIME SYNC</p>
+        </div>
+      </div>
+      <div class="status-pill" id="txBadge">
+        <span class="pulse-dot" id="statusDot"></span>
+        <span id="badgeText">READY</span>
+      </div>
+    </header>
+
+    <section class="core-panel" aria-label="Watch Time Display">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+
+      <div class="telemetry-top">
+        <span class="tag cyan" id="presetChip">ATH · DST ON</span>
+        <span class="tag" id="clockChip">UTC+3 · AUTO</span>
+      </div>
+
+      <div class="casio-pod">
+        <div class="casio-bezel-label">
+          <span>MULTI BAND 6</span>
+          <span id="freqReadout">STANDARD</span>
+        </div>
+
+        <div class="casio-lcd">
+          <div class="lcd-top">
+            <div class="lcd-flags">
+              <span class="lcd-flag on" id="dstFlag">DST</span>
+              <span class="lcd-flag" id="rcvdFlag">RCVD</span>
+              <span class="lcd-flag on">24H</span>
+            </div>
+            <div class="lcd-date-group">
+              <span class="lcd-day" id="dayStr">FRI</span>
+              <span class="lcd-date" id="dateStr">12-18</span>
+            </div>
+          </div>
+
+          <div class="lcd-main">
+            <span class="lcd-hm" id="timeHMS">21:48</span>
+            <span class="lcd-sec" id="timeSec">18</span>
+          </div>
+
+          <div class="lcd-bottom">
+            <span class="lcd-city" id="cityCode">ATH · +03:00</span>
+            <div class="spectrum" id="spectrum" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="casio-bezel-foot">
+          <span>TOUGH SOLAR · 3495</span>
+          <span id="secProgressLabel">SYNC 18 / 59s</span>
+        </div>
+      </div>
+
+      <div class="frame-block">
+        <div class="frame-meta">
+          <span>SECOND <strong id="secNum">18</strong>/59</span>
+          <span id="bitLabel">WAITING</span>
+        </div>
+        <div class="bit-strip" id="bitStrip"></div>
+      </div>
+    </section>
+
+    <button id="toggleBtn" class="power-btn" type="button">
+      <span class="btn-ring" aria-hidden="true"></span>
+      <span id="btnText">START SYNC</span>
+    </button>
+
+    <section class="glass-card">
+      <div class="section-head">
+        <span>QUICK SETTINGS</span>
+        <span class="safety-tag">⚠ KEEP AWAY FROM EARS</span>
+      </div>
+
+      <div class="field-group">
+        <label class="field">
+          <span>TIME ZONE</span>
+          <select id="presetSelect">
+            <option value="istanbul" selected>Istanbul (ATH · DST ON)</option>
+            <option value="berlin">Berlin / Europe (Auto)</option>
+            <option value="custom">Custom Offset</option>
+          </select>
+        </label>
+
+        <label class="field" id="customOffsetWrap" hidden>
+          <span>OFFSET (HOURS)</span>
+          <input id="customOffset" type="number" step="1" min="-12" max="12" value="0" />
+        </label>
+
+        <div class="field">
+          <span>SIGNAL MODE</span>
+          <div class="segmented" id="carrierSeg" role="radiogroup" aria-label="Signal mode">
+            <button type="button" data-freq="12917" data-label="BOOST">Boost</button>
+            <button type="button" data-freq="15500" data-label="STANDARD" class="selected">Standard</button>
+            <button type="button" data-freq="19375" data-label="QUIET">Quiet</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="utility-row">
+        <label class="switch-label">
+          <input type="checkbox" id="audibleToggle" />
+          <span>Play Test Sound</span>
+        </label>
+        <span class="hint">12 o'clock → speaker</span>
+      </div>
+    </section>
+
+    <footer class="hud-foot">
+      <span>STATIC PWA · GITHUB PAGES</span>
+      <span>HOLD <strong>D</strong> (2S) → <code>RCVD</code></span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
