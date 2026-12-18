@@ -1,8 +1,12 @@
 # DCF77 PULSE — Static PWA (GitHub Pages)
 
-**Experimental.** The current encoder writes binary values instead of binary-coded decimal, so the transmitted time and date can be incorrect.
+[Open DCF77 Pulse](https://vystartasv.github.io/dcf77-pulse/)
 
-Zero-backend, zero-build-step static PWA that emulates **DCF77 (77.5 kHz)** via Web Audio API sub-harmonics for **Casio G-Shock GW-M5610U (Module 3495)**.
+The experimental Web Audio transmitter uses your device clock. Check that automatic time is enabled and keep the app in the foreground. Speaker hardware and watch placement affect reception. Verify success on the watch. The TX indicator only shows audio output.
+
+All display presets send the same DCF77 time. The encoder announces the following Berlin minute using binary-coded decimal, parity and the CET/CEST change announcement. Custom offsets show whole hours from UTC−12 to UTC+14. Leap seconds and weather data are unsupported.
+
+Run `node --test` with Node 22 to check the frames and pulse durations. Bump the cache version in `sw.js` when changing offline assets.
 
 ## Deploy to GitHub Pages
 1. Push this folder to a GitHub repo (`main` branch).

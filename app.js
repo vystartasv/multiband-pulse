@@ -1,3 +1,4 @@
+import { encodeDCF77Frame, getBerlinParts, schedulePulse } from './signal.mjs';
 // DCF77 PULSE — Pure Static PWA (GitHub Pages ready, zero backend required)
 (() => {
   'use strict';
@@ -36,7 +37,10 @@
   let gain = null;
   let wakeLock = null;
   let txTimer = null;
-  let lastSecond = -1;
+  let frameMinute = -1;
+  let nextPulse;
+  const error = document.getElementById('error');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let currentFrame = [];
 
   const specBars = [];
@@ -62,75 +66,6 @@
     bitStrip.appendChild(row);
   }
 
-  function getBerlinParts(date) {
-    const dtf = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Berlin',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      weekday: 'short',
-      hour12: false,
-      timeZoneName: 'shortOffset'
-    });
-    const parts = Object.fromEntries(dtf.formatToParts(date).map((p) => [p.type, p.value]));
-    const weekdayMap = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
-    return {
-      year: Number(parts.year),
-      month: Number(parts.month),
-      day: Number(parts.day),
-      hour: Number(parts.hour === '24' ? 0 : parts.hour),
-      minute: Number(parts.minute),
-      second: Number(parts.second),
-      weekday: weekdayMap[parts.weekday] || 1,
-      isDST: parts.timeZoneName === 'GMT+2'
-    };
-  }
-
-  function getTargetDate(utcNow) {
-    if (presetSelect.value === 'custom') {
-      return new Date(utcNow.getTime() + Number(customOffset.value || 0) * 3600_000);
-    }
-    return utcNow;
-  }
-
-  function writeBCD(bits, start, value, len) {
-    let v = value;
-    for (let i = 0; i < len; i++) {
-      bits[start + i] = v & 1;
-      v >>= 1;
-    }
-  }
-
-  function evenParity(bits, start, end) {
-    let ones = 0;
-    for (let i = start; i <= end; i++) ones += bits[i] ? 1 : 0;
-    return ones % 2;
-  }
-
-  function encodeDCF77Frame(targetUtcDate) {
-    const nextMin = new Date(targetUtcDate.getTime() + 60_000);
-    const t = getBerlinParts(nextMin);
-    const bits = new Array(60).fill(0);
-    bits[0] = 0;
-    bits[17] = t.isDST ? 1 : 0;
-    bits[18] = t.isDST ? 0 : 1;
-    bits[20] = 1;
-    writeBCD(bits, 21, t.minute, 7);
-    bits[28] = evenParity(bits, 21, 27);
-    writeBCD(bits, 29, t.hour, 6);
-    bits[35] = evenParity(bits, 29, 34);
-    writeBCD(bits, 36, t.day, 6);
-    writeBCD(bits, 42, t.weekday, 3);
-    writeBCD(bits, 45, t.month, 5);
-    writeBCD(bits, 50, t.year % 100, 8);
-    bits[58] = evenParity(bits, 36, 57);
-    bits[59] = -1;
-    return bits;
-  }
-
   function updateModeLabel() {
     freqReadout.textContent = audibleToggle.checked ? 'TEST SOUND' : selectedLabel;
   }
@@ -153,7 +88,8 @@
       cityCode.textContent = 'BER · CET/CEST';
       dstFlag.classList.toggle('on', getBerlinParts(now).isDST);
     } else {
-      const hrs = Number(customOffset.value || 0);
+      tz = 'UTC';
+      const hrs = customOffset.validity.valid ? customOffset.valueAsNumber : 0;
       displayDate = new Date(now.getTime() + hrs * 3600_000);
       presetChip.textContent = `OFFSET ${hrs >= 0 ? '+' : ''}${hrs}H`;
       clockChip.textContent = 'CUSTOM';
@@ -179,8 +115,10 @@
     timeSec.textContent = p.second;
     secProgressLabel.textContent = `SYNC ${p.second} / 59s`;
 
-    if (currentFrame.length === 0 || (sec === 0 && lastSecond !== 0)) {
-      currentFrame = encodeDCF77Frame(getTargetDate(now));
+    const minute = Math.floor(now.getTime() / 60000);
+    if (minute !== frameMinute) {
+      frameMinute = minute;
+      currentFrame = encodeDCF77Frame(now);
     }
 
     secNum.textContent = p.second;
@@ -202,91 +140,137 @@
 
     for (let i = 0; i < specBars.length; i++) {
       const d = Math.abs(i - 5.5);
-      const h = transmitting
+      const h = transmitting && !reducedMotion.matches
         ? 4 + Math.round((Math.sin(now.getTime() / 160 + i * 0.7) * 0.5 + 0.5) * (10 - d * 0.8))
         : 3 + Math.max(0, 6 - Math.round(d));
       specBars[i].style.height = `${h}px`;
       specBars[i].className = `spec-bar ${transmitting ? 'live' : (d < 3.5 ? 'on' : '')}`;
     }
 
-    lastSecond = sec;
-  }
-
-  function schedulePulse(bitValue) {
-    if (!transmitting || !audioCtx || !gain) return;
-    const t0 = audioCtx.currentTime;
-    gain.gain.cancelScheduledValues(t0);
-    if (bitValue === -1) {
-      gain.gain.setValueAtTime(1.0, t0);
-      return;
-    }
-    gain.gain.setValueAtTime(0.15, t0);
-    gain.gain.setValueAtTime(1.0, t0 + (bitValue === 1 ? 0.2 : 0.1));
   }
 
   function tickTx() {
     if (!transmitting) return;
-    const now = new Date();
-    const sec = now.getSeconds();
-    if (sec === 0 || currentFrame.length === 0) currentFrame = encodeDCF77Frame(getTargetDate(now));
-    schedulePulse(currentFrame[sec]);
-    txTimer = setTimeout(tickTx, Math.max(50, 1000 - now.getMilliseconds() + 2));
+    const now = Date.now();
+    // Queue ahead on the audio clock. Never replay a late pulse mid-second.
+    if (nextPulse < now || nextPulse > now + 2600) {
+      gain.gain.cancelScheduledValues(audioCtx.currentTime);
+      gain.gain.setValueAtTime(1, audioCtx.currentTime);
+      nextPulse = Math.ceil((now + 50) / 1000) * 1000;
+    }
+    while (nextPulse <= now + 1500) {
+      const bit = encodeDCF77Frame(new Date(nextPulse))[nextPulse / 1000 % 60];
+      schedulePulse(gain.gain, audioCtx.currentTime + (nextPulse - now) / 1000, bit);
+      nextPulse += 1000;
+    }
+    txTimer = setTimeout(tickTx, 250);
+  }
+
+  async function requestScreen() {
+    const ctx = audioCtx;
+    if (!navigator.wakeLock || wakeLock || !transmitting) return;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (ctx !== audioCtx || wakeLock) return await lock.release();
+      wakeLock = lock;
+      lock.onrelease = () => { if (wakeLock === lock) wakeLock = null; };
+    } catch {
+      // Audio can continue without a screen lock.
+    }
+  }
+
+  function audioFailed() {
+    stopTx();
+    error.textContent = 'Audio unavailable or interrupted. Check browser audio permissions and try again.';
   }
 
   async function startTx() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioContextClass();
-    await audioCtx.resume();
-    osc = audioCtx.createOscillator();
-    osc.type = 'square';
-    osc.frequency.value = audibleToggle.checked ? 775 : selectedFreq;
-    gain = audioCtx.createGain();
-    gain.gain.value = 1.0;
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    transmitting = true;
-    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
-    const cls = audibleToggle.checked ? 'preview' : 'live';
-    txBadge.className = `status-pill ${cls}`;
-    badgeText.textContent = audibleToggle.checked ? 'TEST' : 'SYNCING';
-    casioPod.classList.add('live');
-    rcvdFlag.classList.add('rcvd-live');
-    toggleBtn.classList.add('active');
-    btnText.textContent = 'STOP SYNC';
-    tickTx();
+    error.textContent = '';
+    toggleBtn.disabled = true;
+    btnText.textContent = 'STARTING…';
+    let ctx;
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      ctx = new Audio();
+      audioCtx = ctx;
+      // Some browsers leave resume pending when playback is blocked.
+      const timeout = setTimeout(() => {
+        if (ctx === audioCtx && !transmitting) audioFailed();
+      }, 5000);
+      try {
+        await ctx.resume();
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (ctx !== audioCtx) return;
+      if (ctx.state !== 'running') return audioFailed();
+      ctx.onstatechange = () => {
+        if (ctx === audioCtx && ctx.state !== 'running') audioFailed();
+      };
+      osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.value = audibleToggle.checked ? 775 : selectedFreq;
+      gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      transmitting = true;
+      nextPulse = 0;
+      tickTx();
+      requestScreen();
+      txBadge.className = audibleToggle.checked ? 'status-pill preview' : 'status-pill live';
+      badgeText.textContent = audibleToggle.checked ? 'TEST' : 'SYNCING';
+      casioPod.classList.add('live');
+      rcvdFlag.classList.add('rcvd-live');
+      toggleBtn.classList.add('active');
+      btnText.textContent = 'STOP SYNC';
+      toggleBtn.disabled = false;
+    } catch {
+      if (!ctx || ctx === audioCtx) audioFailed();
+    }
   }
 
   function stopTx() {
     transmitting = false;
     clearTimeout(txTimer);
     if (osc) { try { osc.stop(); } catch (_) {} osc.disconnect(); osc = null; }
-    if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
-    if (wakeLock) { try { wakeLock.release(); } catch (_) {} wakeLock = null; }
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
     txBadge.className = 'status-pill';
     badgeText.textContent = 'READY';
     casioPod.classList.remove('live');
     rcvdFlag.classList.remove('rcvd-live');
     toggleBtn.classList.remove('active');
     btnText.textContent = 'START SYNC';
+    updateOffset();
   }
 
   toggleBtn.addEventListener('click', () => (transmitting ? stopTx() : startTx()));
-  presetSelect.addEventListener('change', () => {
-    customOffsetWrap.hidden = presetSelect.value !== 'custom';
-    currentFrame = encodeDCF77Frame(getTargetDate(new Date()));
+  function updateOffset() {
+    const custom = presetSelect.value === 'custom';
+    customOffsetWrap.hidden = !custom;
+    customOffset.disabled = !custom;
+    const invalid = custom && !customOffset.validity.valid;
+    customOffset.setAttribute('aria-invalid', String(invalid));
+    document.getElementById('offsetError').hidden = !invalid;
+    toggleBtn.disabled = !transmitting && (invalid || !!audioCtx);
     updateUI();
-  });
-  customOffset.addEventListener('input', () => {
-    currentFrame = encodeDCF77Frame(getTargetDate(new Date()));
-    updateUI();
+  }
+  presetSelect.addEventListener('change', updateOffset);
+  customOffset.addEventListener('input', updateOffset);
+  window.addEventListener('pagehide', stopTx);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) requestScreen();
   });
   carrierSeg.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-freq]');
     if (!btn) return;
     selectedFreq = Number(btn.dataset.freq);
     selectedLabel = btn.dataset.label || 'STANDARD';
-    carrierSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('selected', b === btn));
+    carrierSeg.querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('selected', b === btn);
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
     if (osc && !audibleToggle.checked) osc.frequency.value = selectedFreq;
     updateModeLabel();
   });
@@ -302,6 +286,6 @@
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   updateModeLabel();
-  updateUI();
+  updateOffset();
   setInterval(updateUI, 150);
 })();

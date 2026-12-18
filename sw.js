@@ -1,6 +1,6 @@
 const PREFIX = self.registration.scope + 'dcf77-pulse-';
-const CACHE = PREFIX + 'v1';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg'];
+const CACHE = PREFIX + 'v2';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './signal.mjs', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
   self.skipWaiting();

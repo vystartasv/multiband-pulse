@@ -10,7 +10,7 @@
   --warn: #fbbf24;
   --lcd-bg: #0a171c;
   --lcd-ink: #b8f2ff;
-  --lcd-dim: rgba(184, 242, 255, 0.22);
+  --lcd-dim: #8198a1;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -204,7 +204,7 @@ h1 .thin {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #64748b;
+  color: #99abc4;
   padding: 0 4px;
 }
 
@@ -545,7 +545,7 @@ h1 .thin {
 .hint {
   font-family: var(--mono);
   font-size: 9.5px;
-  color: #64748b;
+  color: #99abc4;
 }
 
 .hud-foot {
@@ -556,8 +556,16 @@ h1 .thin {
   font-family: var(--mono);
   font-size: 9.5px;
   letter-spacing: 0.06em;
-  color: #64748b;
+  color: #99abc4;
 }
 
 .hud-foot strong { color: var(--text); }
 .hud-foot code { color: var(--cyan); }
+
+[hidden], #error:empty { display: none !important; }
+[role="alert"] { color: var(--warn); font-size: 14px; }
+:focus-visible { outline: 3px solid var(--warn); outline-offset: 3px; }
+button:disabled { cursor: not-allowed; opacity: .65; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
