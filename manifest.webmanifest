@@ -1,7 +1,7 @@
 {
-  "name": "DCF77 PULSE — Orbital Time Sync",
-  "short_name": "DCF77 PULSE",
-  "description": "Pure static PWA to emulate DCF77 signals for Multi-Band 6 watches.",
+  "name": "MultiBand Pulse",
+  "short_name": "MultiBand Pulse",
+  "description": "Pure static PWA to emulate time signals for Multi-Band 6 watches.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#05080f",

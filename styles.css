@@ -357,7 +357,7 @@ h1 .thin {
 .spec-bar.on { background: var(--cyan); }
 .spec-bar.live { background: var(--live); }
 
-/* 60-Second DCF77 Frame Strip */
+/* 60-Second Frame Strip */
 .frame-block {
   margin-top: 12px;
   padding-top: 10px;
@@ -568,4 +568,34 @@ h1 .thin {
 button:disabled { cursor: not-allowed; opacity: .65; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
+}
+
+.pair { display:grid; grid-template-columns: 1fr 1fr; gap:10px }
+.field, select { min-width:0 }
+.stack { display:grid; gap:12px; margin-top:16px }
+.stack, #guide, footer, #error { font-size:14px; line-height:1.45; color:#b9cce2 }
+.stack p, ol { margin:0 }
+.stack h2 { margin:6px 0 0; font-size:15px }
+.stack button, footer select {
+  padding:10px; border-radius:10px; border:1px solid #365067; background:#101f30;
+  color:#a5f3fc; font:inherit; cursor:pointer;
+}
+summary { font-weight:600; font-size:15px; cursor:pointer; padding:4px }
+#profiles div, footer label { display:flex; justify-content:space-between; gap:8px; align-items:center; margin:4px 0 }
+#profiles button:first-child { flex:1; overflow-wrap:anywhere }
+#history { padding-left:20px; overflow-wrap:anywhere }
+#history li { margin-bottom:8px }
+#guide { min-height: 3em }
+#guide, .switch-label { font-size:14px }
+#tones button { padding:0 2px; font-size:11px }
+#tones button.selected { box-shadow:inset 0 -3px var(--cyan) }
+#error { color:var(--warn) }
+.field select, .field input { font-size:16px; border-color:#52667d }
+.power-btn { background:linear-gradient(115deg,#08627c,#026b9b) }
+.power-btn.active { background:#066750 }
+@media(max-width:380px) {
+  .brand-mark { display:none }
+  h1 { font-size:14px }
+  .section-head { flex-wrap:wrap; gap:4px }
+  .tag { letter-spacing:0 }
 }

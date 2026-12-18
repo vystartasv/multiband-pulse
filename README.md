@@ -1,18 +1,29 @@
-# DCF77 PULSE — Static PWA (GitHub Pages)
+# MultiBand Pulse
 
-[Open DCF77 Pulse](https://vystartasv.github.io/dcf77-pulse/)
+[Open MultiBand Pulse](https://vystartasv.github.io/multiband-pulse/) on a phone or desktop. This experimental, installable web app plays audio pulses for radio-controlled watches. English and Turkish are available in the language menu.
 
-The experimental Web Audio transmitter uses your device clock. Check that automatic time is enabled and keep the app in the foreground. Speaker hardware and watch placement affect reception. Verify success on the watch. The TX indicator only shows audio output.
+## Try a sync
 
-All display presets send the same DCF77 time. The encoder announces the following Berlin minute using binary-coded decimal, parity and the CET/CEST change announcement. Custom offsets show whole hours from UTC−12 to UTC+14. Leap seconds and weather data are unsupported.
+1. Enable automatic device time. The optional clock check compares the device with the HTTP Date header from GitHub Pages. This is a rough network estimate and never adjusts the time.
+2. Match your watch's home city or select a station manually. The Istanbul preset assumes ATH with DST on. UTC offsets change the display only.
+3. Use a speaker at low volume, away from ears. Disconnect headphones. The five-second audible test checks playback only. The two-second calibration test plays the selected audio frequency.
+4. Start manual reception on the watch. For the GW-M5610U hold D for two seconds. Place the 12 o'clock edge near the speaker, start sync and leave the page open for three minutes.
+5. Check RCVD on the watch. If needed, try another frequency or position. Save a working combination under a watch name. Saving the same name updates that profile.
 
-Run `node --test` with Node 22 to check the frames and pulse durations. Bump the cache version in `sw.js` when changing offline assets.
+The app uses Web Audio at a fraction of the station frequency. Coupling depends on the device and speaker. A browser sample rate check cannot verify a magnetic signal or reception. Session history records playback only. Profiles, language and the last 20 sessions are local to the browser.
 
-## Deploy to GitHub Pages
-1. Push this folder to a GitHub repo (`main` branch).
-2. Open **Settings → Pages → Source** and choose **GitHub Actions** (the included `.github/workflows/pages.yml` deploys automatically).
-3. Open `https://vystartasv.github.io/dcf77-pulse/` on your phone and tap **Add to Home Screen**.
+## Signal coverage
 
-## Watch Setup (Istanbul)
-- Home City: **`ATH`**, DST: **`ON`** (UTC+3 year-round with DCF77 enabled)
-- Hold **D** (bottom-right) for 2s until `RCVD` flashes, then hold the watch's **12 o'clock** side near the speaker.
+| Station | Carrier | Simulation |
+| --- | --- | --- |
+| [DCF77](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/pdf/dcf77.pdf) | 77.5 kHz | German civil time, parity and change announcement |
+| [MSF](https://www.npl.co.uk/getattachment/2afd4c3b-fc8d-486c-b2b9-fc9a5a66394c/msf-time-date-code-2019.pdf) | 60 kHz | UK civil time and clock change warning |
+| [WWVB](https://www.nist.gov/pml/time-and-frequency-division/time-distribution/radio-station-wwvb) | 60 kHz | US legacy AM time code |
+| [JJY](https://jjy.nict.go.jp/jjy/trans/index-e.html) | 40 and 60 kHz | Japanese time, ordinary frames during station ID minutes |
+| [BPC](https://en.wikipedia.org/wiki/BPC_(time_signal)) | 68.5 kHz | Experimental Chinese time code, three 20-second frames |
+
+Ordinary 60-second minutes only. DUT1 is zero where applicable. No weather data, outage notices or leap-second announcements. Automatic station selection uses preset mappings and can be overridden. See the [Casio module 3495 guide](https://support.casio.com/global/en/wat/manual/3495_en/UQIDSYuhrtplhk.html).
+
+## Development
+
+Use Node 22 and run `node --test`. Serve the directory over localhost or HTTPS. No build step is required. Update the cache version in `sw.js` when changing offline assets. Pushes to main run tests and deploy the static files through GitHub Actions.

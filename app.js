@@ -1,291 +1,269 @@
-import { encodeDCF77Frame, getBerlinParts, schedulePulse } from './signal.mjs';
-// DCF77 PULSE — Pure Static PWA (GitHub Pages ready, zero backend required)
-(() => {
-  'use strict';
+import { cities, stations, audioFrequencies, frame, schedule } from './bands.mjs';
+import { labels } from './lang.mjs';
 
-  const txBadge = document.getElementById('txBadge');
-  const badgeText = document.getElementById('badgeText');
-  const presetChip = document.getElementById('presetChip');
-  const clockChip = document.getElementById('clockChip');
-  const freqReadout = document.getElementById('freqReadout');
-  const casioPod = document.querySelector('.casio-pod');
-  const dstFlag = document.getElementById('dstFlag');
-  const rcvdFlag = document.getElementById('rcvdFlag');
-  const dayStr = document.getElementById('dayStr');
-  const dateStr = document.getElementById('dateStr');
-  const cityCode = document.getElementById('cityCode');
-  const timeHMS = document.getElementById('timeHMS');
-  const timeSec = document.getElementById('timeSec');
-  const secProgressLabel = document.getElementById('secProgressLabel');
-  const spectrum = document.getElementById('spectrum');
-  const secNum = document.getElementById('secNum');
-  const bitLabel = document.getElementById('bitLabel');
-  const bitStrip = document.getElementById('bitStrip');
-  const toggleBtn = document.getElementById('toggleBtn');
-  const btnText = document.getElementById('btnText');
-  const presetSelect = document.getElementById('presetSelect');
-  const customOffsetWrap = document.getElementById('customOffsetWrap');
-  const customOffset = document.getElementById('customOffset');
-  const carrierSeg = document.getElementById('carrierSeg');
-  const audibleToggle = document.getElementById('audibleToggle');
+const $ = id => document.getElementById(id);
+const set = (id, value) => {
+  if ($(id).textContent !== value) $(id).textContent = value;
+};
+const t = key => labels[key][$('lang').value === 'tr' ? 1 : 0];
+const city = $('city'), station = $('station'), trim = $('trim'), offset = $('offset');
+const tones = [...$('tones').children];
+const band = () => station.value || cities[city.value][1];
+const frequency = () => audioFrequencies(band())[tone] + Number(trim.value);
+const pad = n => String(n).padStart(2, '0');
+const storageKey = 'multiband-pulse-v1';
+let tone = 1, session, finished = false, storageError = false;
+let data = { profiles: [], history: [], language: 'en' };
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (Array.isArray(saved?.profiles) && Array.isArray(saved.history)) data = saved;
+} catch { storageError = true; }
+function persist() {
+  try { localStorage.setItem(storageKey, JSON.stringify(data)); }
+  catch { storageError = true; set('error', t('storage')); }
+}
 
-  let selectedFreq = 15500;
-  let selectedLabel = 'STANDARD';
-  let transmitting = false;
-  let audioCtx = null;
-  let osc = null;
-  let gain = null;
-  let wakeLock = null;
-  let txTimer = null;
-  let frameMinute = -1;
-  let nextPulse;
-  const error = document.getElementById('error');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let currentFrame = [];
+for (const [code, [zone]] of Object.entries(cities)) {
+  city.add(new Option(code.includes('·') || code === 'UTC' ? code : code + ' · ' + zone.split('/').pop().replaceAll('_',' '), code));
+}
+for (const [key, [hz,, country]] of Object.entries(stations)) station.add(new Option(key + ' · ' + country, key));
+$('lang').value = data.language === 'tr' ? 'tr' : 'en';
 
-  const specBars = [];
-  for (let i = 0; i < 12; i++) {
-    const b = document.createElement('span');
-    b.className = 'spec-bar';
-    spectrum.appendChild(b);
-    specBars.push(b);
+const cells = Array.from({length: 60}, (_, i) => {
+  if (i % 30 === 0) $('bitStrip').append(document.createElement('div'));
+  const row = $('bitStrip').lastChild;
+  row.className = 'bit-row';
+  const cell = document.createElement('span');
+  row.append(cell);
+  return cell;
+});
+const bars = Array.from({length: 12}, () => $('spectrum').appendChild(document.createElement('span')));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let formatter, displayFrame, minute;
+function configure() {
+  offset.disabled = city.value !== 'UTC' || !!session;
+  $('offsetWrap').hidden = city.value !== 'UTC';
+  formatter = new Intl.DateTimeFormat($('lang').value === 'tr' ? 'tr-TR' : 'en-GB', {
+    timeZone: cities[city.value][0], hourCycle: 'h23', hour:'2-digit', minute:'2-digit',
+    second:'2-digit', weekday:'short', month:'2-digit', day:'2-digit', timeZoneName:'shortOffset'
+  });
+  minute = null;
+  const invalid = !trim.validity.valid || !offset.validity.valid;
+  $('toggleBtn').disabled = !session && invalid;
+  $('save').disabled = $('probe').disabled = !!session || invalid;
+  set('error', invalid ? t('bad') : storageError ? t('storage') : '');
+  audioFrequencies(band()).forEach((hz, i) => {
+    tones[i].textContent = Math.round(hz) + ' Hz';
+    tones[i].classList.toggle('selected', i === tone);
+    tones[i].setAttribute('aria-pressed', i === tone);
+  });
+  set('presetChip', band() + ' · ' + stations[band()][0] / 1000 + ' kHz');
+  set('clockChip', city.value.includes('·') ? t('ath') : city.value);
+  set('stationName', stations[band()][2] + ' · ' + band());
+  set('dstFlag', station.value ? t('manual') : 'AUTO');
+  set('freqReadout', ($('audible').checked && session?.mode !== 'probe' ? 775 : Math.round(frequency())) + ' Hz');
+  set('badgeText', t(!session ? 'ready' : session.mode === 'sync' ? 'live' : 'testing'));
+  $('txBadge').className = 'status-pill ' + (!session ? '' : session.mode === 'sync' ? 'live' : 'preview');
+  $('toggleBtn').classList.toggle('active', !!session);
+  $('rcvdFlag').classList.toggle('rcvd-live', !!session);
+  document.querySelector('.casio-pod').classList.toggle('live', !!session);
+  set('btnText', t(session ? 'stop' : $('audible').checked ? 'play' : 'start'));
+  set('guide', t(session ? session.mode === 'sync' ? 'active' : 'testing' : finished ? 'ended' : 'idle'));
+  for (const el of [city,station,trim,...tones,$('audible'),$('lang'),$('name'),...$('profiles').querySelectorAll('button')]) el.disabled = !!session;
+  render();
+}
+
+function render() {
+  const now = Date.now();
+  const custom = city.value === 'UTC';
+  const hours = custom && offset.validity.valid ? Number(offset.value) : 0;
+  const parts = Object.fromEntries(formatter.formatToParts(now + hours * 3600000).map(p => [p.type,p.value]));
+  set('dayStr', parts.weekday.toUpperCase());
+  set('dateStr', parts.month + '-' + parts.day);
+  set('timeHMS', parts.hour + ':' + parts.minute);
+  set('timeSec', parts.second);
+  set('cityCode', custom ? 'UTC' + (hours >= 0 ? '+' : '') + hours : parts.timeZoneName);
+  set('secNum', parts.second);
+  const sec = Number(parts.second);
+  if (minute !== Math.floor(now / 60000)) {
+    minute = Math.floor(now / 60000);
+    displayFrame = frame(band(), now);
   }
+  const remaining = session?.end ? Math.max(0, Math.ceil((session.end - performance.now()) / 1000)) : 0;
+  set('secProgressLabel', session ? pad(Math.floor(remaining / 60)) + ':' + pad(remaining % 60) : parts.second + ' / 59');
+  const duration = events => Math.round((events[1]?.[0] || 0) * 1000);
+  set('bitLabel', session?.mode === 'sync' ? duration(displayFrame[sec]) + ' ms' : t(session ? 'testing' : 'wait'));
+  cells.forEach((cell,i) => {
+    const ms = duration(displayFrame[i]);
+    cell.className = ['bit-cell', !ms ? 'marker' : ms >= 200 ? 'one' : '', i === sec ? 'active' : i < sec ? session ? 'live-done' : 'done' : ''].join(' ');
+  });
+  bars.forEach((bar,i) => {
+    bar.className = 'spec-bar ' + (session ? 'live' : 'on');
+    bar.style.height = (session && !reduced.matches ? 8 + 5*Math.sin(now/160+i*.7) : 9-Math.abs(i-5.5)) + 'px';
+  });
+}
 
-  const bitCells = [];
-  for (let r = 0; r < 2; r++) {
+function tick(s) {
+  if (s !== session) return;
+  if (performance.now() >= s.end) return stop(true);
+  const now = Date.now();
+  if (s.next < now || s.next > now + 2600) {
+    s.param.cancelScheduledValues(s.ctx.currentTime);
+    s.param.setValueAtTime(1, s.ctx.currentTime);
+    s.next = Math.ceil((now + 50) / 1000) * 1000;
+  }
+  while (s.next <= now + 1500) {
+    const events = frame(band(), s.next)[s.next / 1000 % 60];
+    schedule(s.param, events, s.ctx.currentTime + (s.next - now) / 1000);
+    s.next += 1000;
+  }
+  s.timer = setTimeout(() => tick(s), 250);
+}
+
+async function screenLock(s) {
+  if (!s || s.lock || !navigator.wakeLock || document.hidden) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (session !== s || s.lock) return await lock.release();
+    s.lock = lock;
+    lock.onrelease = () => { if (s.lock === lock) s.lock = null; };
+  } catch { /* Screen locks are optional. */ }
+}
+
+function stop(complete = false, problem) {
+  const s = session;
+  if (!s) return;
+  session = null;
+  clearTimeout(s.timer);
+  s.lock?.release().catch(() => {});
+  s.ctx?.close().catch(() => {});
+  finished = complete && s.mode === 'sync';
+  if (s.mode === 'sync' && s.end) {
+    data.history.unshift({ at:s.at, name:$('name').value.trim(), station:band(), hz:Math.round(frequency()), complete });
+    data.history.length = Math.min(20, data.history.length);
+    persist();
+    lists();
+  }
+  configure();
+  if (problem) set('error', t(problem));
+}
+
+async function start(mode) {
+  if (session || !trim.validity.valid || !offset.validity.valid) return;
+  const s = session = { mode, next:0 };
+  finished = false;
+  configure();
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    const ctx = s.ctx = new Audio();
+    s.timer = setTimeout(() => stop(false, 'failure'), 5000);
+    await ctx.resume();
+    if (s !== session) return;
+    clearTimeout(s.timer);
+    if (ctx.state !== 'running') return stop(false, 'failure');
+    ctx.onstatechange = () => {
+      if (s === session && ctx.state !== 'running') stop(false, 'failure');
+    };
+    const hz = mode === 'test' ? 775 : frequency();
+    set('capability', t('output') + ' · ' + ctx.sampleRate + ' Hz / ' + Math.round(hz) + ' Hz');
+    if (hz >= ctx.sampleRate / 2) return stop(false, 'unsupported');
+    const osc = ctx.createOscillator();
+    osc.type = mode === 'test' ? 'sine' : 'square';
+    osc.frequency.value = hz;
+    const gain = ctx.createGain();
+    s.param = gain.gain;
+    s.param.value = mode === 'test' ? .05 : mode === 'probe' ? .15 : 1;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const seconds = mode === 'sync' ? 180 : mode === 'test' ? 5 : 2;
+    s.at = Date.now();
+    s.end = performance.now() + seconds * 1000;
+    osc.onended = () => { if (s === session) stop(true); };
+    osc.start();
+    osc.stop(ctx.currentTime + seconds);
+    if (mode === 'sync') {
+      tick(s);
+      screenLock(s);
+    }
+    render();
+  } catch { if (session === s) stop(false, 'failure'); }
+}
+
+function button(text, click) {
+  const el = document.createElement('button');
+  el.textContent = text;
+  el.onclick = click;
+  return el;
+}
+function lists() {
+  $('profiles').replaceChildren();
+  data.profiles.forEach((p,i) => {
     const row = document.createElement('div');
-    row.className = 'bit-row';
-    for (let c = 0; c < 30; c++) {
-      const idx = r * 30 + c;
-      const cell = document.createElement('span');
-      cell.className = 'bit-cell';
-      cell.title = `Second ${idx}`;
-      row.appendChild(cell);
-      bitCells.push(cell);
-    }
-    bitStrip.appendChild(row);
-  }
-
-  function updateModeLabel() {
-    freqReadout.textContent = audibleToggle.checked ? 'TEST SOUND' : selectedLabel;
-  }
-
-  function updateUI() {
-    const now = new Date();
-    const mode = presetSelect.value;
-    let displayDate = now;
-    let tz = 'Europe/Berlin';
-    if (mode === 'istanbul') {
-      tz = 'Europe/Istanbul';
-      presetChip.textContent = 'ATH · DST ON';
-      clockChip.textContent = 'UTC+3 · AUTO';
-      cityCode.textContent = 'ATH · +03:00';
-      dstFlag.classList.add('on');
-    } else if (mode === 'berlin') {
-      tz = 'Europe/Berlin';
-      presetChip.textContent = 'BER · AUTO';
-      clockChip.textContent = 'CET/CEST · AUTO';
-      cityCode.textContent = 'BER · CET/CEST';
-      dstFlag.classList.toggle('on', getBerlinParts(now).isDST);
-    } else {
-      tz = 'UTC';
-      const hrs = customOffset.validity.valid ? customOffset.valueAsNumber : 0;
-      displayDate = new Date(now.getTime() + hrs * 3600_000);
-      presetChip.textContent = `OFFSET ${hrs >= 0 ? '+' : ''}${hrs}H`;
-      clockChip.textContent = 'CUSTOM';
-      cityCode.textContent = `UTC ${hrs >= 0 ? '+' : ''}${hrs}H`;
-      dstFlag.classList.remove('on');
-    }
-
-    const dtf = new Intl.DateTimeFormat('en-GB', {
-      timeZone: tz,
-      month: '2-digit',
-      day: '2-digit',
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    });
-    const p = Object.fromEntries(dtf.formatToParts(displayDate).map((x) => [x.type, x.value]));
-    const sec = Number(p.second);
-    dayStr.textContent = p.weekday.toUpperCase();
-    dateStr.textContent = `${p.month}-${p.day}`;
-    timeHMS.textContent = `${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
-    timeSec.textContent = p.second;
-    secProgressLabel.textContent = `SYNC ${p.second} / 59s`;
-
-    const minute = Math.floor(now.getTime() / 60000);
-    if (minute !== frameMinute) {
-      frameMinute = minute;
-      currentFrame = encodeDCF77Frame(now);
-    }
-
-    secNum.textContent = p.second;
-    const b = currentFrame[sec];
-    bitLabel.textContent = !transmitting
-      ? 'WAITING'
-      : b === -1
-        ? 'SYNC MARK'
-        : b === 1 ? 'PULSE · LONG' : 'PULSE · SHORT';
-
-    for (let i = 0; i < 60; i++) {
-      const cell = bitCells[i];
-      cell.className = 'bit-cell';
-      if (currentFrame[i] === -1) cell.classList.add('marker');
-      else if (currentFrame[i] === 1) cell.classList.add('one');
-      if (i < sec) cell.classList.add(transmitting ? 'live-done' : 'done');
-      if (i === sec) cell.classList.add('active');
-    }
-
-    for (let i = 0; i < specBars.length; i++) {
-      const d = Math.abs(i - 5.5);
-      const h = transmitting && !reducedMotion.matches
-        ? 4 + Math.round((Math.sin(now.getTime() / 160 + i * 0.7) * 0.5 + 0.5) * (10 - d * 0.8))
-        : 3 + Math.max(0, 6 - Math.round(d));
-      specBars[i].style.height = `${h}px`;
-      specBars[i].className = `spec-bar ${transmitting ? 'live' : (d < 3.5 ? 'on' : '')}`;
-    }
-
-  }
-
-  function tickTx() {
-    if (!transmitting) return;
-    const now = Date.now();
-    // Queue ahead on the audio clock. Never replay a late pulse mid-second.
-    if (nextPulse < now || nextPulse > now + 2600) {
-      gain.gain.cancelScheduledValues(audioCtx.currentTime);
-      gain.gain.setValueAtTime(1, audioCtx.currentTime);
-      nextPulse = Math.ceil((now + 50) / 1000) * 1000;
-    }
-    while (nextPulse <= now + 1500) {
-      const bit = encodeDCF77Frame(new Date(nextPulse))[nextPulse / 1000 % 60];
-      schedulePulse(gain.gain, audioCtx.currentTime + (nextPulse - now) / 1000, bit);
-      nextPulse += 1000;
-    }
-    txTimer = setTimeout(tickTx, 250);
-  }
-
-  async function requestScreen() {
-    const ctx = audioCtx;
-    if (!navigator.wakeLock || wakeLock || !transmitting) return;
-    try {
-      const lock = await navigator.wakeLock.request('screen');
-      if (ctx !== audioCtx || wakeLock) return await lock.release();
-      wakeLock = lock;
-      lock.onrelease = () => { if (wakeLock === lock) wakeLock = null; };
-    } catch {
-      // Audio can continue without a screen lock.
-    }
-  }
-
-  function audioFailed() {
-    stopTx();
-    error.textContent = 'Audio unavailable or interrupted. Check browser audio permissions and try again.';
-  }
-
-  async function startTx() {
-    error.textContent = '';
-    toggleBtn.disabled = true;
-    btnText.textContent = 'STARTING…';
-    let ctx;
-    try {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      ctx = new Audio();
-      audioCtx = ctx;
-      // Some browsers leave resume pending when playback is blocked.
-      const timeout = setTimeout(() => {
-        if (ctx === audioCtx && !transmitting) audioFailed();
-      }, 5000);
-      try {
-        await ctx.resume();
-      } finally {
-        clearTimeout(timeout);
-      }
-      if (ctx !== audioCtx) return;
-      if (ctx.state !== 'running') return audioFailed();
-      ctx.onstatechange = () => {
-        if (ctx === audioCtx && ctx.state !== 'running') audioFailed();
-      };
-      osc = ctx.createOscillator();
-      osc.type = 'square';
-      osc.frequency.value = audibleToggle.checked ? 775 : selectedFreq;
-      gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      transmitting = true;
-      nextPulse = 0;
-      tickTx();
-      requestScreen();
-      txBadge.className = audibleToggle.checked ? 'status-pill preview' : 'status-pill live';
-      badgeText.textContent = audibleToggle.checked ? 'TEST' : 'SYNCING';
-      casioPod.classList.add('live');
-      rcvdFlag.classList.add('rcvd-live');
-      toggleBtn.classList.add('active');
-      btnText.textContent = 'STOP SYNC';
-      toggleBtn.disabled = false;
-    } catch {
-      if (!ctx || ctx === audioCtx) audioFailed();
-    }
-  }
-
-  function stopTx() {
-    transmitting = false;
-    clearTimeout(txTimer);
-    if (osc) { try { osc.stop(); } catch (_) {} osc.disconnect(); osc = null; }
-    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
-    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
-    txBadge.className = 'status-pill';
-    badgeText.textContent = 'READY';
-    casioPod.classList.remove('live');
-    rcvdFlag.classList.remove('rcvd-live');
-    toggleBtn.classList.remove('active');
-    btnText.textContent = 'START SYNC';
-    updateOffset();
-  }
-
-  toggleBtn.addEventListener('click', () => (transmitting ? stopTx() : startTx()));
-  function updateOffset() {
-    const custom = presetSelect.value === 'custom';
-    customOffsetWrap.hidden = !custom;
-    customOffset.disabled = !custom;
-    const invalid = custom && !customOffset.validity.valid;
-    customOffset.setAttribute('aria-invalid', String(invalid));
-    document.getElementById('offsetError').hidden = !invalid;
-    toggleBtn.disabled = !transmitting && (invalid || !!audioCtx);
-    updateUI();
-  }
-  presetSelect.addEventListener('change', updateOffset);
-  customOffset.addEventListener('input', updateOffset);
-  window.addEventListener('pagehide', stopTx);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) requestScreen();
+    row.append(button(p.name, () => {
+      city.value = p.city;
+      station.value = p.station;
+      offset.value = p.offset;
+      trim.value = p.trim;
+      tone = p.tone;
+      $('name').value = p.name;
+      $('audible').checked = false;
+      finished = false;
+      configure();
+      city.focus();
+    }), button(t('remove'), () => {
+      data.profiles.splice(i,1);
+      persist();
+      lists();
+    }));
+    $('profiles').append(row);
   });
-  carrierSeg.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-freq]');
-    if (!btn) return;
-    selectedFreq = Number(btn.dataset.freq);
-    selectedLabel = btn.dataset.label || 'STANDARD';
-    carrierSeg.querySelectorAll('button').forEach((b) => {
-      b.classList.toggle('selected', b === btn);
-      b.setAttribute('aria-pressed', String(b === btn));
-    });
-    if (osc && !audibleToggle.checked) osc.frequency.value = selectedFreq;
-    updateModeLabel();
-  });
-  audibleToggle.addEventListener('change', () => {
-    if (osc) osc.frequency.value = audibleToggle.checked ? 775 : selectedFreq;
-    updateModeLabel();
-    if (transmitting) {
-      const cls = audibleToggle.checked ? 'preview' : 'live';
-      txBadge.className = `status-pill ${cls}`;
-      badgeText.textContent = audibleToggle.checked ? 'TEST' : 'SYNCING';
-    }
-  });
+  $('history').replaceChildren();
+  for (const h of data.history) {
+    const li = document.createElement('li');
+    li.textContent = [new Date(h.at).toLocaleString(document.documentElement.lang), h.name, h.station, h.hz + ' Hz', t(h.complete ? 'completed' : 'stopped')].filter(Boolean).join(' · ');
+    $('history').append(li);
+  }
+  $('clear').disabled = !data.history.length;
+}
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  updateModeLabel();
-  updateOffset();
-  setInterval(updateUI, 150);
-})();
+$('save').onclick = () => {
+  const name = $('name').value.trim() || city.value + ' · ' + band();
+  data.profiles = data.profiles.filter(p => p.name !== name);
+  data.profiles.unshift({ name, city:city.value, station:station.value, tone, trim:trim.value, offset:offset.value });
+  $('name').value = name;
+  persist();
+  lists();
+};
+$('clear').onclick = () => { data.history = []; persist(); lists(); configure(); };
+$('check').onclick = async () => {
+  $('check').disabled = true;
+  set('accuracy','…');
+  try {
+    const start = Date.now();
+    const response = await fetch('./?clock=' + start, {method:'HEAD', cache:'no-store', signal:AbortSignal.timeout(6000)});
+    const end = Date.now();
+    const server = Date.parse(response.headers.get('Date'));
+    if (!response.ok || !Number.isFinite(server)) throw Error();
+    const diff = ((start + end)/2 - server - 500)/1000;
+    set('accuracy', t('accuracy') + ' ' + diff.toFixed(1) + ' s (±' + ((end-start)/2000 + .5).toFixed(1) + ' s)');
+  } catch { set('accuracy', t('offline')); }
+  finally { $('check').disabled = false; }
+};
+function translate() {
+  document.documentElement.lang = $('lang').value;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  set('capability','');
+  set('accuracy','');
+  lists();
+  configure();
+}
+$('lang').onchange = () => { data.language = $('lang').value; persist(); translate(); };
+for (const el of [city,station,trim,offset,$('audible')]) el.oninput = () => { finished = false; configure(); };
+tones.forEach((el,i) => el.onclick = () => { tone = i; configure(); });
+$('toggleBtn').onclick = () => session ? stop() : start($('audible').checked ? 'test' : 'sync');
+$('probe').onclick = () => start('probe');
+window.addEventListener('pagehide', () => stop());
+document.addEventListener('visibilitychange', () => { if (session?.mode === 'sync') screenLock(session); });
+translate();
+setInterval(render, 250);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

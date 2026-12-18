@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#05080f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="DCF77 PULSE" />
-  <title>DCF77 PULSE · Watch Time Sync</title>
+  <meta name="apple-mobile-web-app-title" content="MultiBand Pulse" />
+  <title>MultiBand Pulse · Watch Time Sync</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
@@ -26,8 +26,8 @@
           </svg>
         </div>
         <div>
-          <h1>DCF77 <span class="thin">PULSE</span></h1>
-          <p class="sub">GW-M5610U · RADIO TIME SYNC</p>
+          <h1>MultiBand <span class="thin">Pulse</span></h1>
+          <p class="sub">MULTI BAND 6 · 3495</p>
         </div>
       </div>
       <div class="status-pill" id="txBadge" role="status">
@@ -36,7 +36,7 @@
       </div>
     </header>
 
-    <section class="core-panel" aria-label="Watch Time Display">
+    <section class="core-panel" aria-label="MultiBand Pulse">
       <span class="corner tl"></span><span class="corner tr"></span>
       <span class="corner bl"></span><span class="corner br"></span>
 
@@ -54,7 +54,7 @@
         <div class="casio-lcd">
           <div class="lcd-top">
             <div class="lcd-flags">
-              <span class="lcd-flag on" id="dstFlag">DST</span>
+              <span class="lcd-flag on" id="dstFlag">AUTO</span>
               <span class="lcd-flag" id="rcvdFlag">TX</span>
               <span class="lcd-flag on">24H</span>
             </div>
@@ -76,73 +76,60 @@
         </div>
 
         <div class="casio-bezel-foot">
-          <span>TOUGH SOLAR · 3495</span>
+          <span><span id="stationName"></span></span>
           <span id="secProgressLabel">SYNC 18 / 59s</span>
         </div>
       </div>
 
       <div class="frame-block">
         <div class="frame-meta">
-          <span>SECOND <strong id="secNum">18</strong>/59</span>
+          <span><span data-t="second"></span> <strong id="secNum">18</strong>/59</span>
           <span id="bitLabel">WAITING</span>
         </div>
-        <div class="bit-strip" id="bitStrip"></div>
+        <div class="bit-strip" id="bitStrip" aria-hidden="true"></div>
       </div>
     </section>
 
-    <button id="toggleBtn" class="power-btn" type="button">
-      <span class="btn-ring" aria-hidden="true"></span>
-      <span id="btnText">START SYNC</span>
-    </button>
-
-    <div id="error" role="alert"></div>
     <section class="glass-card">
-      <div class="section-head">
-        <span>QUICK SETTINGS</span>
-        <span class="safety-tag">⚠ KEEP AWAY FROM EARS</span>
+      <div class="pair">
+        <label class="field"><span data-t="city"></span><select id="city"></select></label>
+        <label class="field"><span data-t="station"></span><select id="station"><option value="" data-t="auto"></option></select></label>
       </div>
-
-      <div class="field-group">
-        <label class="field">
-          <span>TIME ZONE</span>
-          <select id="presetSelect">
-            <option value="istanbul" selected>Istanbul (ATH · DST ON)</option>
-            <option value="berlin">Berlin / Europe (Auto)</option>
-            <option value="custom">Custom Offset</option>
-          </select>
-        </label>
-
-        <label class="field" id="customOffsetWrap" hidden>
-          <span>UTC OFFSET (DISPLAY ONLY)</span>
-          <input id="customOffset" type="number" step="1" min="-12" max="14" required aria-describedby="offsetError" value="0" />
-        </label>
-
-        <span id="offsetError" role="alert" hidden>Enter a whole number from −12 to +14.</span>
-        <div class="field">
-          <span>SIGNAL MODE</span>
-          <div class="segmented" id="carrierSeg" role="group" aria-label="Signal mode">
-            <button type="button" aria-pressed="false" data-freq="12917" data-label="BOOST">Boost</button>
-            <button type="button" aria-pressed="true" data-freq="15500" data-label="STANDARD" class="selected">Standard</button>
-            <button type="button" aria-pressed="false" data-freq="19375" data-label="QUIET">Quiet</button>
-          </div>
-        </div>
+      <label class="field" id="offsetWrap" hidden><span data-t="offset"></span><input id="offset" type="number" min="-12" max="14" step="1" value="0" required></label>
+      <div id="guide" role="status"></div>
+      <button id="toggleBtn" class="power-btn"><span class="btn-ring" aria-hidden="true"></span><span id="btnText"></span></button>
+      <div role="alert" id="error"></div>
+      <div class="section-head"><span data-t="audio"></span><span class="safety-tag" data-t="safe"></span></div>
+      <div class="segmented" id="tones" role="group" aria-label="Hz">
+        <button></button><button></button><button></button>
       </div>
-
-      <div class="utility-row">
-        <label class="switch-label">
-          <input type="checkbox" id="audibleToggle" />
-          <span>Play Test Sound</span>
-        </label>
-        <span class="hint">12 o'clock → speaker</span>
-      </div>
+      <label class="switch-label"><input id="audible" type="checkbox"><span data-t="test"></span></label>
     </section>
-
-    <footer class="hud-foot">
-      <span>STATIC PWA · GITHUB PAGES</span>
-      <span>HOLD <strong>D</strong> (2S) → <code>RCVD</code></span>
-    </footer>
+    <details class="glass-card">
+      <summary data-t="tools"></summary>
+      <div class="stack">
+        <label class="field"><span data-t="trim"></span><input id="trim" type="number" min="-100" max="100" step="1" value="0" required></label>
+        <button id="probe" data-t="probe"></button>
+        <div id="capability" role="status"></div>
+        <p data-t="calibrate"></p>
+        <button id="check" data-t="check"></button>
+        <div id="accuracy" role="status"></div>
+      </div>
+    </details>
+    <details class="glass-card">
+      <summary data-t="profiles"></summary>
+      <div class="stack">
+        <label class="field"><span data-t="name"></span><input id="name" maxlength="32" placeholder="GW-M5610U"></label>
+        <button id="save" data-t="save"></button>
+        <div id="profiles"></div>
+        <h2 data-t="history"></h2>
+        <ol id="history"></ol>
+        <button id="clear" data-t="clear"></button>
+        <p data-t="local"></p>
+      </div>
+    </details>
+    <footer><label>Language / Dil <select id="lang"><option value="en">English</option><option value="tr">Türkçe</option></select></label></footer>
   </main>
-
   <script type="module" src="app.js"></script>
 </body>
 </html>
