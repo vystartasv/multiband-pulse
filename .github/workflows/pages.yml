@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
       - run: node --test
-      - run: mkdir site && cp index.html styles.css app.js *.mjs sw.js icon.svg manifest.webmanifest site/
+      - run: mkdir site && cp index.html styles.css app.js face.css *.mjs sw.js icon.svg icon-*.png manifest.webmanifest site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

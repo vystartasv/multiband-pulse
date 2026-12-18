@@ -3,111 +3,160 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#05080f" />
+  <meta name="theme-color" content="#141518" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MultiBand Pulse" />
   <title>MultiBand Pulse · Watch Time Sync</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="face.css">
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <main class="hud">
-    <header class="hud-header">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="22" height="22">
-            <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35"/>
-            <path d="M8 17a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="14" cy="17" r="2.2" fill="currentColor"/>
-          </svg>
-        </div>
-        <div>
-          <h1>MultiBand <span class="thin">Pulse</span></h1>
-          <p class="sub">MULTI BAND 6 · 3495</p>
-        </div>
-      </div>
-      <div class="status-pill" id="txBadge" role="status">
-        <span class="pulse-dot" id="statusDot"></span>
-        <span id="badgeText">READY</span>
-      </div>
-    </header>
-
-    <section class="core-panel" aria-label="MultiBand Pulse">
-      <span class="corner tl"></span><span class="corner tr"></span>
-      <span class="corner bl"></span><span class="corner br"></span>
-
-      <div class="telemetry-top">
-        <span class="tag cyan" id="presetChip">ATH · DST ON</span>
-        <span class="tag" id="clockChip">UTC+3 · AUTO</span>
-      </div>
-
-      <div class="casio-pod">
-        <div class="casio-bezel-label">
-          <span>MULTI BAND 6</span>
-          <span id="freqReadout">STANDARD</span>
-        </div>
-
-        <div class="casio-lcd">
-          <div class="lcd-top">
-            <div class="lcd-flags">
-              <span class="lcd-flag on" id="dstFlag">AUTO</span>
-              <span class="lcd-flag" id="rcvdFlag">TX</span>
-              <span class="lcd-flag on">24H</span>
-            </div>
-            <div class="lcd-date-group">
-              <span class="lcd-day" id="dayStr">FRI</span>
-              <span class="lcd-date" id="dateStr">12-18</span>
-            </div>
-          </div>
-
-          <div class="lcd-main">
-            <span class="lcd-hm" id="timeHMS">21:48</span>
-            <span class="lcd-sec" id="timeSec">18</span>
-          </div>
-
-          <div class="lcd-bottom">
-            <span class="lcd-city" id="cityCode">ATH · +03:00</span>
-            <div class="spectrum" id="spectrum" aria-hidden="true"></div>
-          </div>
-        </div>
-
-        <div class="casio-bezel-foot">
-          <span><span id="stationName"></span></span>
-          <span id="secProgressLabel">SYNC 18 / 59s</span>
-        </div>
-      </div>
-
-      <div class="frame-block">
-        <div class="frame-meta">
-          <span><span data-t="second"></span> <strong id="secNum">18</strong>/59</span>
-          <span id="bitLabel">WAITING</span>
-        </div>
-        <div class="bit-strip" id="bitStrip" aria-hidden="true"></div>
-      </div>
-    </section>
-
-    <section class="glass-card">
-      <div class="pair">
-        <label class="field"><span data-t="city"></span><select id="city"></select></label>
-        <label class="field"><span data-t="station"></span><select id="station"><option value="" data-t="auto"></option></select></label>
-      </div>
-      <label class="field" id="offsetWrap" hidden><span data-t="offset"></span><input id="offset" type="number" min="-12" max="14" step="1" value="0" required></label>
-      <div id="guide" role="status"></div>
-      <button id="toggleBtn" class="power-btn"><span class="btn-ring" aria-hidden="true"></span><span id="btnText"></span></button>
-      <div role="alert" id="error"></div>
-      <div class="section-head"><span data-t="audio"></span><span class="safety-tag" data-t="safe"></span></div>
+<main>
+  <header>
+    <h1><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M1 14h6l3-9 5 17 4-20 4 12h8"/></svg>MultiBand <b>Pulse</b></h1>
+    <label class="language"><span id="locale"></span><select id="lang"></select></label>
+    <button id="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button>
+  </header>
+  <div id="stage">
+<div id="watch" data-face="classic">
+  <svg viewBox="0 0 420 420" role="img" aria-label="G-SHOCK digital watch">
+    <defs>
+      <linearGradient id="resin" x2=".28" y2="1">
+        <stop stop-color="#585c61"/><stop offset=".16" stop-color="#35393e"/><stop offset=".5" stop-color="#212429"/><stop offset=".9" stop-color="#303338"/><stop offset="1" stop-color="#141619"/>
+      </linearGradient>
+      <linearGradient id="flank">
+        <stop stop-color="#131519"/><stop offset=".04" stop-color="#50545a"/><stop offset=".12" stop-color="#25282d"/><stop offset=".82" stop-color="#17191e"/><stop offset=".94" stop-color="#303339"/><stop offset="1" stop-color="#0b0c0f"/>
+      </linearGradient>
+      <linearGradient id="rim" x2="0" y2="1">
+        <stop stop-color="#76797c"/><stop offset=".14" stop-color="#414449"/><stop offset=".84" stop-color="#141618"/><stop offset="1" stop-color="#050607"/>
+      </linearGradient>
+      <linearGradient id="glare" x2=".95" y2=".35">
+        <stop stop-color="#fff" stop-opacity=".14"/><stop offset=".58" stop-color="#fff" stop-opacity=".015"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="socket" cx=".65" cy=".7">
+        <stop stop-color="#43464b"/><stop offset=".58" stop-color="#2d3036"/><stop offset="1" stop-color="#101114"/>
+      </radialGradient>
+      <pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="8" height="8" fill="#0c0d11"/>
+        <path d="M0 1h6M2 5h6M1 2v6M5 0v4" stroke="#212127" stroke-width="1.5"/>
+      </pattern>
+      <pattern id="grit" width="100" height="100" patternUnits="userSpaceOnUse">
+        <filter id="grain"><feTurbulence baseFrequency=".78" numOctaves="3" stitchTiles="stitch"/></filter>
+        <rect width="100" height="100" filter="url(#grain)" opacity=".15"/>
+      </pattern>
+      <g id="lug">
+        <path d="M56 67 76 7Q79 1 87 1H333Q341 1 344 7L364 67Z" fill="url(#flank)"/>
+        <path d="M62 65 79 9H340L356 65Z" fill="url(#resin)"/>
+        <path d="M80 8H340" stroke="#131418" stroke-width="4"/>
+        <path d="M81 11H339" stroke="#797d81"/>
+        <circle cx="108" cy="33" r="14" fill="url(#socket)"/><circle cx="312" cy="33" r="14" fill="url(#socket)"/>
+        <path d="M56 67 76 7H344L364 67Z" fill="url(#grit)"/>
+      </g>
+      <path id="caseShape" d="M112 39H308Q333 39 347 52L381 86Q397 103 397 128V292Q397 317 381 334L347 368Q333 381 308 381H112Q87 381 73 368L39 334Q23 317 23 292V128Q23 103 39 86L73 52Q87 39 112 39Z"/>
+      <path id="crystal" d="M112 86H308Q324 86 335 97L350 112Q361 123 361 140V280Q361 297 350 308L335 323Q324 334 308 334H112Q96 334 85 323L70 308Q59 297 59 280V140Q59 123 70 112L85 97Q96 86 112 86Z"/>
+      <path id="track" pathLength="1" d="M210 98H289Q305 98 315 109L331 128Q340 139 340 151V269Q340 281 331 292L315 311Q305 322 289 322H131Q115 322 105 311L89 292Q80 281 80 269V151Q80 139 89 128L105 109Q115 98 131 98Z"/>
+      <g id="guards">
+        <path d="M39 128Q12 163 4 173V247Q12 257 39 292Z" fill="url(#flank)" stroke="#191b20"/>
+        <path d="M20 95 46 68 64 84 32 118ZM20 325 46 352 64 336 32 302Z" fill="url(#flank)" stroke="#111317" stroke-width="2"/>
+      </g>
+    </defs>
+    <use href="#lug"/><use href="#lug" transform="translate(0 420) scale(1 -1)"/>
+    <use href="#guards"/><use href="#guards" transform="translate(420) scale(-1 1)"/>
+    <use href="#caseShape" fill="url(#flank)" stroke="#0b0d10" stroke-width="3"/>
+    <use href="#caseShape" fill="url(#resin)" stroke="url(#rim)" stroke-width="5" transform="translate(7 6) scale(.967)"/>
+    <path d="M102 43 113 81M318 43 307 81M102 377 113 339M318 377 307 339" stroke="#111316" stroke-width="5" opacity=".6"/>
+    <path d="M105 43 116 81M315 43 304 81M105 377 116 339M315 377 304 339" stroke="#87898c" stroke-width="2" opacity=".3"/>
+    <use href="#caseShape" fill="url(#grit)"/>
+    <g class="molded">
+      <text x="210" y="68" textLength="170" lengthAdjust="spacingAndGlyphs">PROTECTION</text>
+      <text x="210" y="365" font-size="23" textLength="166" lengthAdjust="spacingAndGlyphs">G-SHOCK</text>
+    </g>
+    <use href="#crystal" stroke="url(#rim)" stroke-width="14" transform="rotate(180 210 210)"/>
+    <use href="#crystal" fill="url(#weave)" stroke="#08090b" stroke-width="4"/>
+    <use href="#track" fill="#121218" stroke="var(--stripe)" stroke-width="4"/>
+    <use href="#track" fill="none" stroke="var(--running)" stroke-width="4" stroke-dasharray="var(--progress,0) 1"/>
+    <g class="ink">
+      <text x="146" y="96" font-size="13" textLength="54" lengthAdjust="spacingAndGlyphs">CASIO</text>
+      <text x="238" y="96" class="gold" textLength="113" lengthAdjust="spacingAndGlyphs">MULTI BAND 6</text>
+      <text x="210" y="333" class="gold" textLength="122" lengthAdjust="spacingAndGlyphs">TOUGH SOLAR</text>
+      <path d="M133 108H165V122L149 128 133 122Z" stroke="var(--gold)" fill="none"/>
+      <text x="149" y="115" class="gold" font-size="7">SHOCK</text>
+      <text x="149" y="122" class="gold" font-size="7">RESIST</text>
+      <text x="265" y="114">◀ SPLIT·RESET</text><text x="283" y="125">LIGHT ▶</text>
+      <text transform="translate(76 166) rotate(-90)">ADJUST ●</text>
+      <text transform="translate(76 254) rotate(-90)">● MODE</text>
+      <text transform="translate(344 166) rotate(90)">● SET [−]</text>
+      <text transform="translate(344 254) rotate(90)">SET [+] ●</text>
+      <text x="164" y="295" font-size="9">SNZ  ALM  SIG</text><text x="259" y="295" font-size="9">L  ▪  M  ▪  H</text>
+      <g fill="var(--aqua)" letter-spacing="1">
+        <text x="163" y="306">WATER RESIST</text><text x="163" y="316">20BAR</text>
+      </g>
+      <text x="265" y="306">RECEIVING ▶</text><text x="265" y="316">START·STOP ▶</text>
+    </g>
+    <rect x="99" y="132" width="222" height="155" rx="18" fill="#17181d" stroke="#ebebed" stroke-width="2"/>
+    <rect x="124" y="282" width="170" height="6" fill="#121218"/>
+    <rect x="104" y="137" width="212" height="145" rx="14" fill="var(--lcd)" stroke="black" stroke-width="2"/>
+    <rect x="106" y="139" width="208" height="141" rx="13" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="4"/>
+    <g class="readout">
+      <text id="rcvdFlag" x="114" y="156">RCVD</text>
+      <text id="dstFlag" x="114" y="170">DST</text>
+      <text id="dayStr" x="175" y="175" text-anchor="middle" textLength="46" lengthAdjust="spacingAndGlyphs">FRI</text>
+      <rect x="206" y="146" width="101" height="37" rx="5" fill="none" stroke="currentColor"/>
+      <text id="dateStr" x="257" y="177" text-anchor="middle">12-18</text>
+      <text x="113" y="196">24H</text>
+      <text id="cityCode" x="258" y="199">ATH</text>
+      <text x="291" y="199">LT</text>
+      <text id="timeHMS" x="112" y="258">21:48</text>
+      <text id="timeSec" x="257" y="258">18</text>
+      <path d="M105 265H315M210 265V282" stroke="currentColor"/>
+      <path d="M131 273h18m8 0h18m8 0h18m70 0h18" stroke="currentColor" stroke-width="4"/>
+    </g>
+    <use href="#crystal" fill="url(#glare)" pointer-events="none"/>
+  </svg>
+  <button type="button" data-action="adjust" aria-label="Adjust"></button>
+  <button type="button" data-action="mode" aria-label="Mode"></button>
+  <button type="button" data-action="light" aria-label="Light"></button>
+  <button type="button" data-action="receive" aria-label="Receive"></button>
+</div>
+  </div>
+  <div class="signal">
+    <strong id="stationName"></strong><span id="presetChip"></span>
+    <span id="txBadge" role="status"><span id="badgeText"></span></span>
+  </div>
+  <div id="bitStrip" aria-hidden="true"></div>
+  <button id="toggleBtn"><span id="btnText"></span><span id="secProgressLabel"></span></button>
+  <div role="alert" id="error"></div>
+  <div id="guide" role="status"></div>
+  <div class="safety-tag" data-t="safe"></div>
+  <div class="pair">
+    <label><span data-t="city"></span><select id="city"></select></label>
+    <label><span data-t="station"></span><select id="station"><option value="" data-t="auto"></option></select></label>
+  </div>
+  <label id="offsetWrap" hidden><span data-t="offset"></span><input id="offset" type="number" min="-12" max="14" step="1" value="0" required></label>
+  <div class="duration"><span data-t="minutes"></span><div id="minutes" role="group"><button>3</button><button>5</button><button>10</button></div></div>
+  <details id="settings">
+    <summary data-t="settings"></summary>
+    <div class="stack">
+      <label><span data-t="face"></span><select id="face"><option value="classic" data-t="classic"></option><option value="negative" data-t="negative"></option><option value="tactical" data-t="tactical"></option></select></label>
+      <label><span data-t="model"></span><select id="model"></select></label>
+      <button id="detect" data-t="detect"></button>
+      <label><input id="eco" type="checkbox"><span data-t="eco"></span></label>
+    </div>
+  </details>
+  <details id="tools">
+    <summary data-t="tools"></summary>
+    <div class="stack">
+      <div class="signal"><span id="freqReadout"></span><span id="bitLabel"></span><span id="secNum"></span></div>
+      <div class="section-head"><span data-t="audio"></span></div>
       <div class="segmented" id="tones" role="group" aria-label="Hz">
         <button></button><button></button><button></button>
       </div>
       <label class="switch-label"><input id="audible" type="checkbox"><span data-t="test"></span></label>
-    </section>
-    <details class="glass-card">
-      <summary data-t="tools"></summary>
-      <div class="stack">
+
         <label class="field"><span data-t="trim"></span><input id="trim" type="number" min="-100" max="100" step="1" value="0" required></label>
         <button id="probe" data-t="probe"></button>
         <div id="capability" role="status"></div>
@@ -116,7 +165,7 @@
         <div id="accuracy" role="status"></div>
       </div>
     </details>
-    <details class="glass-card">
+    <details id="saved">
       <summary data-t="profiles"></summary>
       <div class="stack">
         <label class="field"><span data-t="name"></span><input id="name" maxlength="32" placeholder="GW-M5610U"></label>
@@ -128,7 +177,27 @@
         <p data-t="local"></p>
       </div>
     </details>
-    <footer><label>Language / Dil <select id="lang"><option value="en">English</option><option value="tr">Türkçe</option></select></label></footer>
+
+    <details id="help">
+      <summary data-t="help"></summary>
+      <div class="stack">
+        <a id="module" target="_blank" rel="noopener noreferrer"></a>
+        <div data-t="guide1"></div>
+        <figure>
+          <svg viewBox="0 0 320 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="17" y="19" width="144" height="82" rx="14"/><rect x="24" y="26" width="125" height="68" rx="9" fill="#292c31"/>
+            <path d="M155 42v14m0 8v14M174 47q12 13 0 26m9-36q21 23 0 46" stroke="#ff675e" stroke-width="4" stroke-linecap="round"/>
+            <path d="M211 35v50h-8V35zm78 0h17v50h-17"/><rect x="211" y="17" width="78" height="86" rx="15"/>
+            <rect x="221" y="27" width="58" height="66" rx="9" fill="#bcc3ab"/>
+            <text x="250" y="66" text-anchor="middle" transform="rotate(-90 250 60)" fill="#151815" stroke="none" font-family="monospace" font-size="17">12:00</text>
+          </svg>
+          <figcaption data-t="placement"></figcaption>
+        </figure>
+        <div data-t="guide2"></div>
+        <div id="shortcuts"></div>
+      </div>
+    </details>
+    <footer data-t="disclaimer"></footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>
