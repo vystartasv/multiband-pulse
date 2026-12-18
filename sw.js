@@ -1,5 +1,5 @@
 const PREFIX = self.registration.scope + 'multiband-pulse-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './signal.mjs', './bands.mjs', './msf.mjs', './pacific.mjs', './bpc.mjs', './lang.mjs', './extra.mjs', './preferences.mjs', './face.css', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));

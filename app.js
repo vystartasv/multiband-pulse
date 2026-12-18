@@ -87,6 +87,7 @@ function configure() {
   set('module', $('model').value + ' · ' + moduleId + ' ↗');
   $('module').href = 'https://www.casio.com/content/dam/casio/global/support/manuals/watches/pdf/' +
     moduleId.slice(0,2) + '/' + moduleId + '/qw' + moduleId + '_EN.pdf';
+  watch.dataset.model = $('model').value;
   watch.dataset.face = $('face').value;
   $('rcvdFlag').classList.toggle('on', data.history.some(h => h.received && h.model === $('model').value &&
     h.city === city.value && h.station === band() && new Date(h.at).toDateString() === new Date().toDateString()));
@@ -121,11 +122,17 @@ function render() {
   set('timeHMS', parts.hour + ':' + parts.minute);
   set('timeSec', parts.second);
   watch.querySelector('svg').setAttribute('aria-label',
-    ['G-SHOCK',city.value,parts.day + '/' + parts.month,parts.hour + ':' + parts.minute + ':' + parts.second,
+    ['G-SHOCK',watch.dataset.model,city.value,parts.day + '/' + parts.month,parts.hour + ':' + parts.minute + ':' + parts.second,
       $('rcvdFlag').classList.contains('on') ? 'RCVD' : ''].join(' '));
   set('cityCode', city.value.slice(0,3));
   set('secNum', parts.second);
   const sec = Number(parts.second);
+  if (watch.dataset.model === 'GW-6900') {
+    set('roundDay', parts.weekday.toUpperCase());
+    $('hourDial').setAttribute('stroke-dasharray', (Number(parts.hour) % 12) * 5 + ' 60');
+    $('minuteDial').setAttribute('stroke-dasharray', parts.minute + ' 60');
+    $('secondDial').setAttribute('stroke-dasharray', sec + ' 60');
+  }
   if (minute !== Math.floor(now / 60000)) {
     minute = Math.floor(now / 60000);
     displayFrame = frame(band(), now);

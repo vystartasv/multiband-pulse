@@ -109,3 +109,20 @@
 #watch[data-face="tactical"] #resin stop:nth-child(4) { stop-color:#404331 }
 #watch[data-face="tactical"].lit { --lcd:#ffd087; --pixel:#3a270b }
 @media(prefers-reduced-motion:reduce){#watch * {transition:none}}
+
+/* Model-specific cases share the LCD, theme and live time source. */
+#watch:not([data-model="GW-5000U"]) .premium,
+#watch[data-model="GW-5000U"] .original,
+#watch:not([data-model="GW-6900"]) .round-case,
+#watch[data-model="GW-6900"] .square-case { display:none }
+#watch[data-model="GW-5000U"][data-face="classic"]:not(.lit) {
+  --lcd:#dbdcd0; --pixel:#33404c; --stripe:#9b917b;
+}
+#watch[data-model="GW-5000U"] .molded {fill:#939ba4}
+#watch[data-model="GW-6900"] button[data-action="light"] {
+  top:78%; left:37%; width:26%; height:15%; border-radius:12px;
+}
+#watch[data-model="GW-6900"] button[data-action="light"]::before {display:none}
+#watch[data-model="GW-6900"] button[data-action="light"]:active {background:#ffffff20}
+#watch[data-model="GW-6900"] button:is([data-action="adjust"],[data-action="mode"]){left:5%}
+#watch[data-model="GW-6900"] button[data-action="receive"]{right:5%}

@@ -6,7 +6,7 @@ Independent simulator. Not affiliated with or endorsed by Casio. CASIO and G-SHO
 
 ## Watch controls
 
-The drawn GW-M5610U face stays visible for all models. ADJUST opens settings, MODE cycles Classic, Negative and Tactical, LIGHT illuminates the LCD for two seconds, and RECEIVE toggles playback. These shortcuts control the app. See Setup & troubleshooting for placement and the Casio manual for the selected GW-M5610U, GW-5000U or GW-6900.
+Settings → Watch model switches the case and dial. The GW-M5610U has a red-trimmed square face, the GW-5000U has a muted square face, and the GW-6900 has a round case with three indicators for hours, minutes and seconds. Its front G button activates the backlight. Profiles store the model and color theme together. ADJUST opens settings, MODE cycles Classic, Negative and Tactical, LIGHT illuminates the LCD for two seconds, and RECEIVE toggles playback. These shortcuts control the app. See Setup & troubleshooting for placement and the Casio manual for the selected GW-M5610U, GW-5000U or GW-6900.
 
 Choose 3, 5 or 10 minutes. The bezel tracks elapsed playback. Battery saver reduces screen updates while audio scheduling continues. Confirm a session manually in history after checking the physical watch. RCVD reflects those confirmations for the selected model, city and station on the current device date.
 
